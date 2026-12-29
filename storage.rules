@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'tritam100974@gmail.com';
+    }
+
+    // Public read for brand logos uploaded by Admin; strictly Admin-only writes with safe image type & 2MB cap
+    match /branding/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.size <= 2 * 1024 * 1024
+        && (
+          request.resource.contentType == 'image/png' ||
+          request.resource.contentType == 'image/jpeg' ||
+          request.resource.contentType == 'image/webp' ||
+          request.resource.contentType == 'image/svg+xml'
+        );
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

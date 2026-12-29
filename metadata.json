@@ -1,0 +1,6 @@
+{
+  "name": "AI Learning Experience",
+  "description": "Hệ thống khảo sát trải nghiệm ôn luyện Generative AI Foundation dành cho 81 giáo viên đã thi đậu, tích hợp Firebase Firestore, phân tích chuyên sâu và xuất báo cáo Excel/PDF/CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

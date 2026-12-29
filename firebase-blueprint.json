@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator record granting access to the survey dashboard and management operations.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Verified Google account email of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Display name of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"],
+          "description": "Role level within the admin panel."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin was added."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the administrator who granted access."
+        }
+      },
+      "required": ["email", "role", "addedAt", "addedBy"]
+    },
+    "BrandSettings": {
+      "title": "BrandSettings",
+      "description": "Public brand identity settings displayed across landing page, survey, thank-you view, and exported PDF reports.",
+      "type": "object",
+      "properties": {
+        "projectName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "vietnameseTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "organizationName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "developerName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "primaryColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "logoStoragePath": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "logoHeight": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "projectName",
+        "vietnameseTitle",
+        "organizationName",
+        "developerName",
+        "primaryColor",
+        "logoHeight",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SurveySettings": {
+      "title": "SurveySettings",
+      "description": "Global survey configuration controlling availability, cohort size, and optional invite code.",
+      "type": "object",
+      "properties": {
+        "targetParticipants": {
+          "type": "number"
+        },
+        "isOpen": {
+          "type": "boolean"
+        },
+        "estimatedMinutes": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "heroDescription": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "requireInviteCode": {
+          "type": "boolean"
+        },
+        "inviteCode": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "thankYouTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "thankYouMessage": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "targetParticipants",
+        "isOpen",
+        "estimatedMinutes",
+        "requireInviteCode",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SurveyQuestion": {
+      "title": "SurveyQuestion",
+      "description": "Individual configurable survey question inside one of the 7 research groups (A–G).",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][0-9]{1,3}$",
+          "maxLength": 10
+        },
+        "group": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D", "E", "F", "G"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "single",
+            "multiple",
+            "dropdown",
+            "likert",
+            "rating",
+            "nps",
+            "text",
+            "textarea",
+            "number",
+            "date",
+            "matrix"
+          ]
+        },
+        "options": {
+          "type": "array"
+        },
+        "matrixRows": {
+          "type": "array"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "condition": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "code",
+        "group",
+        "title",
+        "type",
+        "required",
+        "active",
+        "order",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SurveyResponse": {
+      "title": "SurveyResponse",
+      "description": "Anonymous survey submission containing answers to groups A–F. Strictly Admin-only for reads and lists.",
+      "type": "object",
+      "properties": {
+        "submissionCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "answers": {
+          "type": "object"
+        },
+        "completedGroups": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "isTest": {
+          "type": "boolean"
+        },
+        "hasContactInfo": {
+          "type": "boolean"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "inviteCodeUsed": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "overallSatisfaction": {
+          "type": "number"
+        },
+        "npsScore": {
+          "type": "number"
+        },
+        "uiAvg": {
+          "type": "number"
+        },
+        "contentAvg": {
+          "type": "number"
+        },
+        "effectivenessAvg": {
+          "type": "number"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "submissionCode",
+        "answers",
+        "status",
+        "isTest",
+        "hasContactInfo",
+        "submittedAt"
+      ]
+    },
+    "ResponseContact": {
+      "title": "ResponseContact",
+      "description": "Isolated optional personal information (Group G) stored in a separate private subcollection. Strictly Admin-only for reads.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "consentToContact": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["consentToContact", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records. Strictly admin-only read and write."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BrandSettings" },
+      "description": "Public brand ('brand') and survey configuration ('survey') documents. Public get, admin create/update."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/SurveyQuestion" },
+      "description": "Configurable question bank across groups A–G. Public read, admin create/update/delete."
+    },
+    "/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/SurveyResponse" },
+      "description": "Submitted anonymous survey responses. Public create (isTest MUST be false), strictly admin-only get/list/delete."
+    },
+    "/responses/{responseId}/private/{contactId}": {
+      "schema": { "$ref": "#/entities/ResponseContact" },
+      "description": "Split-collection isolated optional personal info (Group G). Public create with existing parent response, strictly admin-only read/delete."
+    }
+  }
+}

@@ -1,0 +1,260 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net — default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Primitives
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'tritam100974@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt', 'addedBy'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'addedAt', 'addedBy'])
+        && data.email is string && data.email.size() > 3 && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150))
+        && data.role in ['owner', 'admin']
+        && data.addedAt is timestamp
+        && data.addedBy is string && data.addedBy.size() <= 128;
+    }
+
+    function isValidBrandSettings(data) {
+      return data.keys().hasAll(['projectName', 'vietnameseTitle', 'organizationName', 'developerName', 'primaryColor', 'logoHeight', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'projectName', 'vietnameseTitle', 'organizationName', 'developerName',
+          'contactEmail', 'contactPhone', 'primaryColor', 'logoUrl',
+          'logoStoragePath', 'logoHeight', 'updatedAt', 'updatedBy'
+        ])
+        && data.projectName is string && data.projectName.size() > 0 && data.projectName.size() <= 120
+        && data.vietnameseTitle is string && data.vietnameseTitle.size() > 0 && data.vietnameseTitle.size() <= 200
+        && data.organizationName is string && data.organizationName.size() <= 160
+        && data.developerName is string && data.developerName.size() <= 160
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 200))
+        && (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40))
+        && data.primaryColor is string && data.primaryColor.size() == 7 && data.primaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 350000))
+        && (!('logoStoragePath' in data) || (data.logoStoragePath is string && data.logoStoragePath.size() <= 250))
+        && data.logoHeight is number && data.logoHeight >= 24 && data.logoHeight <= 96
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    function isValidSurveySettings(data) {
+      return data.keys().hasAll(['targetParticipants', 'isOpen', 'estimatedMinutes', 'requireInviteCode', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'targetParticipants', 'isOpen', 'estimatedMinutes', 'heroDescription',
+          'requireInviteCode', 'inviteCode', 'thankYouTitle', 'thankYouMessage',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.targetParticipants is number && data.targetParticipants >= 1 && data.targetParticipants <= 100000
+        && data.isOpen is bool
+        && data.estimatedMinutes is string && data.estimatedMinutes.size() > 0 && data.estimatedMinutes.size() <= 40
+        && (!('heroDescription' in data) || (data.heroDescription is string && data.heroDescription.size() <= 600))
+        && data.requireInviteCode is bool
+        && (!('inviteCode' in data) || (data.inviteCode is string && data.inviteCode.size() <= 60))
+        && (!('thankYouTitle' in data) || (data.thankYouTitle is string && data.thankYouTitle.size() <= 200))
+        && (!('thankYouMessage' in data) || (data.thankYouMessage is string && data.thankYouMessage.size() <= 600))
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll(['code', 'group', 'title', 'type', 'required', 'active', 'order', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'code', 'group', 'title', 'description', 'type',
+          'options', 'matrixRows', 'required', 'active', 'order',
+          'condition', 'updatedAt', 'updatedBy'
+        ])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 10 && data.code.matches('^[A-Z][0-9]{1,3}$')
+        && data.group in ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 400
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.type in ['single', 'multiple', 'dropdown', 'likert', 'rating', 'nps', 'text', 'textarea', 'number', 'date', 'matrix']
+        && (!('options' in data) || (data.options is list && data.options.size() <= 30 && (data.options.size() == 0 || data.options[0] is string)))
+        && (!('matrixRows' in data) || (data.matrixRows is list && data.matrixRows.size() <= 15 && (data.matrixRows.size() == 0 || data.matrixRows[0] is string)))
+        && data.required is bool
+        && data.active is bool
+        && data.order is number && data.order >= 0 && data.order <= 10000
+        && (!('condition' in data) || data.condition is map)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    function isValidResponse(data) {
+      return data.keys().hasAll(['submissionCode', 'answers', 'status', 'isTest', 'hasContactInfo', 'submittedAt'])
+        && data.keys().hasOnly([
+          'submissionCode', 'answers', 'completedGroups', 'status', 'isTest',
+          'hasContactInfo', 'durationSeconds', 'inviteCodeUsed',
+          'overallSatisfaction', 'npsScore', 'uiAvg', 'contentAvg',
+          'effectivenessAvg', 'submittedAt'
+        ])
+        && data.submissionCode is string && data.submissionCode.size() >= 4 && data.submissionCode.size() <= 40
+        && data.submissionCode.matches('^[A-Z0-9_\\-]+$')
+        && data.answers is map && data.answers.size() <= 150
+        && (!('completedGroups' in data) || (data.completedGroups is list && data.completedGroups.size() <= 7 && (data.completedGroups.size() == 0 || data.completedGroups[0] is string)))
+        && data.status == 'completed'
+        && data.isTest is bool
+        && data.hasContactInfo is bool
+        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400))
+        && (!('inviteCodeUsed' in data) || (data.inviteCodeUsed is string && data.inviteCodeUsed.size() <= 60))
+        && (!('overallSatisfaction' in data) || (data.overallSatisfaction is number && data.overallSatisfaction >= 0 && data.overallSatisfaction <= 10))
+        && (!('npsScore' in data) || (data.npsScore is number && data.npsScore >= 0 && data.npsScore <= 10))
+        && (!('uiAvg' in data) || (data.uiAvg is number && data.uiAvg >= 0 && data.uiAvg <= 5))
+        && (!('contentAvg' in data) || (data.contentAvg is number && data.contentAvg >= 0 && data.contentAvg <= 5))
+        && (!('effectivenessAvg' in data) || (data.effectivenessAvg is number && data.effectivenessAvg >= 0 && data.effectivenessAvg <= 5))
+        && data.submittedAt is timestamp;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll(['consentToContact', 'submittedAt'])
+        && data.keys().hasOnly(['fullName', 'organization', 'email', 'consentToContact', 'submittedAt'])
+        && (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 160))
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 200))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.consentToContact is string && data.consentToContact.size() <= 40
+        && data.submittedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Startup Connectivity Check Doc
+    // ------------------------------------------------------------------
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // ------------------------------------------------------------------
+    // Admins Collection (Admin-only)
+    // ------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin() && existing().role in ['owner', 'admin'];
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdmin(incoming())
+        && incoming().addedAt == request.time
+        && incoming().addedBy == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdmin(incoming())
+        && incoming().addedAt == existing().addedAt
+        && incoming().addedBy == existing().addedBy
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role']);
+      allow delete: if isOwnerEmail() && isValidId(adminId);
+    }
+
+    // ------------------------------------------------------------------
+    // Public Brand & Survey Settings (Public get, Admin write)
+    // ------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if settingId in ['brand', 'survey'];
+      allow create: if isAdmin()
+        && settingId in ['brand', 'survey']
+        && ((settingId == 'brand' && isValidBrandSettings(incoming())) || (settingId == 'survey' && isValidSurveySettings(incoming())))
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isAdmin()
+        && settingId in ['brand', 'survey']
+        && ((settingId == 'brand' && isValidBrandSettings(incoming())) || (settingId == 'survey' && isValidSurveySettings(incoming())))
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && (
+          (settingId == 'brand' && incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectName', 'vietnameseTitle', 'organizationName', 'developerName',
+            'contactEmail', 'contactPhone', 'primaryColor', 'logoUrl',
+            'logoStoragePath', 'logoHeight', 'updatedAt', 'updatedBy'
+          ])) ||
+          (settingId == 'survey' && incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetParticipants', 'isOpen', 'estimatedMinutes', 'heroDescription',
+            'requireInviteCode', 'inviteCode', 'thankYouTitle', 'thankYouMessage',
+            'updatedAt', 'updatedBy'
+          ]))
+        );
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Survey Questions Bank (Public read, Admin write)
+    // ------------------------------------------------------------------
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId);
+      allow list: if existing().group in ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+      allow create: if isAdmin()
+        && isValidId(questionId)
+        && isValidQuestion(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(questionId)
+        && isValidQuestion(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'group', 'title', 'description', 'type',
+          'options', 'matrixRows', 'required', 'active', 'order',
+          'condition', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(questionId);
+    }
+
+    // ------------------------------------------------------------------
+    // Survey Responses (Public create non-test ONLY, Admin-only read/list/delete)
+    // ------------------------------------------------------------------
+    match /responses/{responseId} {
+      allow get: if isAdmin() && isValidId(responseId);
+      allow list: if isAdmin() && existing().status == 'completed';
+      allow create: if isValidId(responseId)
+        && isValidResponse(incoming())
+        && incoming().submittedAt == request.time
+        && (incoming().isTest == false || isAdmin());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(responseId);
+
+      // Isolated optional Group G PII subcollection (Split Collection strategy)
+      match /private/{contactId} {
+        allow get: if isAdmin() && isValidId(responseId) && contactId == 'contact';
+        allow list: if isAdmin() && existing().consentToContact is string;
+        allow create: if isValidId(responseId)
+          && contactId == 'contact'
+          && isValidContact(incoming())
+          && incoming().submittedAt == request.time
+          && existsAfter(/databases/$(database)/documents/responses/$(responseId));
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(responseId) && contactId == 'contact';
+      }
+    }
+  }
+}
