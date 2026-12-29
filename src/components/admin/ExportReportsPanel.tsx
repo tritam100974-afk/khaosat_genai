@@ -60,7 +60,19 @@ export const ExportReportsPanel: React.FC<ExportReportsPanelProps> = ({
     setPdfLoading(true);
     setStatusMsg(null);
     try {
-      await exportReportElementToPDF(reportRef.current);
+      const slug = (brand.projectName || 'AI_Learning_Experience')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+      const stamp = new Date().toISOString().slice(0, 10);
+      await exportReportElementToPDF(
+        reportRef.current,
+        `Bao_cao_${slug}_${stamp}.pdf`,
+        brand.projectName || 'AI Learning Experience'
+      );
       setStatusMsg('Đã xuất báo cáo PDF A4 tiếng Việt hoàn chỉnh.');
     } catch (err) {
       setStatusMsg(`Lỗi xuất PDF: ${err instanceof Error ? err.message : String(err)}`);
@@ -148,18 +160,23 @@ export const ExportReportsPanel: React.FC<ExportReportsPanelProps> = ({
 
         <div ref={reportRef} className="p-8 sm:p-12 bg-white text-slate-900 space-y-8 max-w-[820px] mx-auto">
           {/* 1. Cover Header */}
-          <div className="pb-8 border-b-2 border-slate-900 flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+          <div className="pb-8 border-b-2 border-slate-900 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <BrandMark brand={brand} height={42} noTruncate />
+              <div className="text-xs text-slate-600 sm:text-right space-y-1 shrink-0 whitespace-nowrap leading-relaxed">
+                <p>Ngày xuất: <strong className="text-slate-900">{todayStr}</strong></p>
+                <p>Số mẫu thực tế: <strong className="font-mono text-slate-900 tabular-nums">n = {analytics.totalResponses}</strong></p>
+                <p>Quy mô mục tiêu: <strong className="font-mono text-slate-900 tabular-nums">{analytics.targetParticipants} GV</strong></p>
+              </div>
+            </div>
+
             <div>
-              <BrandMark brand={brand} height={42} />
-              <h1 className="font-display text-2xl sm:text-3xl font-bold mt-6 leading-tight text-slate-900">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold leading-snug tracking-normal text-slate-900">
                 Báo cáo Khảo sát Trải nghiệm Ôn luyện Generative AI Foundation
               </h1>
-              <p className="text-sm text-slate-600 mt-2">{brand.organizationName}</p>
-            </div>
-            <div className="text-xs text-slate-600 sm:text-right space-y-1 shrink-0">
-              <p>Ngày xuất: <strong className="text-slate-900">{todayStr}</strong></p>
-              <p>Số mẫu thực tế: <strong className="font-mono text-slate-900">n = {analytics.totalResponses}</strong></p>
-              <p>Quy mô mục tiêu: <strong className="font-mono text-slate-900">{analytics.targetParticipants} GV</strong></p>
+              {brand.organizationName && (
+                <p className="text-sm text-slate-600 mt-2">{brand.organizationName}</p>
+              )}
             </div>
           </div>
 

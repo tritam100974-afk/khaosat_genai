@@ -228,13 +228,29 @@ export function exportToCSV(responses: SurveyResponseRecord[], questions: Survey
  */
 export async function exportReportElementToPDF(
   element: HTMLElement,
-  filename = `Bao_cao_AI_Learning_Experience_${new Date().toISOString().slice(0, 10)}.pdf`
+  filename = `Bao_cao_AI_Learning_Experience_${new Date().toISOString().slice(0, 10)}.pdf`,
+  footerLabel = 'AI Learning Experience'
 ) {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
   const canvas = await html2canvas(element, {
     scale: 2,
     useCORS: true,
     backgroundColor: '#ffffff',
     logging: false,
+    windowWidth: 960,
+    onclone: (_doc, clonedEl) => {
+      clonedEl.style.width = '794px';
+      clonedEl.style.maxWidth = '794px';
+      clonedEl.style.boxSizing = 'border-box';
+      clonedEl.querySelectorAll<HTMLElement>('.truncate').forEach((node) => {
+        node.style.overflow = 'visible';
+        node.style.textOverflow = 'clip';
+        node.style.whiteSpace = 'normal';
+      });
+    },
   });
 
   const imgWidth = 210; // A4 width mm
@@ -251,6 +267,7 @@ export async function exportReportElementToPDF(
   const pxPerMm = canvas.width / imgWidth;
   const sliceHeightPx = Math.floor(usableHeight * pxPerMm);
   const totalPages = Math.max(1, Math.ceil(canvas.height / sliceHeightPx));
+  const safeFooter = footerLabel.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 
   for (let page = 0; page < totalPages; page++) {
     if (page > 0) pdf.addPage();
@@ -273,7 +290,7 @@ export async function exportReportElementToPDF(
 
     pdf.setFontSize(8.5);
     pdf.setTextColor(100, 116, 139);
-    pdf.text(`AI Learning Experience — Trang ${page + 1} / ${totalPages}`, imgWidth - 14, pageHeight - 4, {
+    pdf.text(`${safeFooter} - Trang ${page + 1} / ${totalPages}`, imgWidth - 14, pageHeight - 4, {
       align: 'right',
     });
   }

@@ -6,6 +6,7 @@ interface BrandMarkProps {
   height?: number;
   showText?: boolean;
   inverted?: boolean;
+  noTruncate?: boolean;
   className?: string;
 }
 
@@ -14,6 +15,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
   height,
   showText = true,
   inverted = false,
+  noTruncate = false,
   className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
@@ -21,15 +23,15 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
   const hasLogo = Boolean(brand.logoUrl && !imgError);
 
   return (
-    <span className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
+    <span className={`inline-flex items-center gap-3 ${noTruncate ? '' : 'shrink-0'} ${className}`}>
       {hasLogo ? (
         <img
           src={brand.logoUrl}
           alt={brand.organizationName || brand.projectName}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          style={{ height: `${logoH}px` }}
-          className="w-auto object-contain shrink-0"
+          style={{ height: `${logoH}px`, maxWidth: noTruncate ? '220px' : '160px' }}
+          className="w-auto object-contain shrink-0 block"
         />
       ) : (
         <span
@@ -56,9 +58,11 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
       )}
       {showText && (
         <span
-          className={`font-display font-bold tracking-tight text-sm sm:text-base whitespace-nowrap truncate ${
-            inverted ? 'text-white' : 'text-slate-900'
-          }`}
+          className={`font-display font-bold ${
+            noTruncate
+              ? 'text-lg tracking-normal whitespace-normal break-words leading-snug'
+              : 'text-sm sm:text-base tracking-tight whitespace-nowrap truncate'
+          } ${inverted ? 'text-white' : 'text-slate-900'}`}
         >
           {brand.projectName}
         </span>

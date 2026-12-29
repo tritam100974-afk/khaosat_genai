@@ -101,7 +101,7 @@ export const BrandSettingsPanel: React.FC<BrandSettingsPanelProps> = ({ brand, o
       <div className="bg-white border border-slate-200 rounded-xl p-6">
         <p className="text-xs font-medium text-slate-500 mb-3">Xem trước giao diện thương hiệu</p>
         <div className="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-4">
-          <BrandMark brand={form} height={form.logoHeight} />
+          <BrandMark brand={form} height={form.logoHeight} noTruncate />
           <span className="text-xs text-slate-500">{form.organizationName}</span>
         </div>
       </div>
