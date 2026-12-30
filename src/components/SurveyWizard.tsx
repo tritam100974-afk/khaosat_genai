@@ -25,6 +25,7 @@ import {
 } from '../utils/surveyLogic';
 import { submitSurveyResponse } from '../services/firestoreService';
 import { BrandMark } from './BrandMark';
+import { HumanCheckOverlay } from './HumanCheckOverlay';
 
 const DRAFT_STORAGE_KEY = 'aile_survey_draft_v1';
 const SUBMISSION_KEY = 'aile_survey_pending_submission_v1';
@@ -77,6 +78,7 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
   const [missingCodes, setMissingCodes] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showHumanCheck, setShowHumanCheck] = useState(false);
 
   const startedAtRef = useRef<number>(Date.now());
   const topRef = useRef<HTMLDivElement | null>(null);
@@ -200,6 +202,11 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
       }
     }
 
+    setSubmitError(null);
+    setShowHumanCheck(true);
+  };
+
+  const performSubmit = async () => {
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -239,6 +246,7 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
 
       sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       sessionStorage.removeItem(SUBMISSION_KEY);
+      setShowHumanCheck(false);
       onComplete({ responseId: result.id, submissionCode: result.submissionCode });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -246,6 +254,7 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
         // Idempotent retry succeeded earlier
         sessionStorage.removeItem(DRAFT_STORAGE_KEY);
         sessionStorage.removeItem(SUBMISSION_KEY);
+        setShowHumanCheck(false);
         onComplete({ responseId: pendingId, submissionCode: pendingCode });
         return;
       }
@@ -787,6 +796,16 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
           )}
         </div>
       </main>
+
+      <HumanCheckOverlay
+        open={showHumanCheck}
+        isSubmitting={isSubmitting}
+        submitError={submitError}
+        onCancel={() => {
+          if (!isSubmitting) setShowHumanCheck(false);
+        }}
+        onConfirmSubmit={performSubmit}
+      />
     </div>
   );
 };
