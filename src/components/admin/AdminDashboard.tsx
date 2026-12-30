@@ -11,6 +11,7 @@ import {
   Palette,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Table2,
   X,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import { QuestionManager } from './QuestionManager';
 import { BrandSettingsPanel } from './BrandSettingsPanel';
 import { SystemSettingsPanel } from './SystemSettingsPanel';
 import { ExportReportsPanel } from './ExportReportsPanel';
+import { AdminAccessPanel } from './AdminAccessPanel';
 
 type AdminTab =
   | 'overview'
@@ -40,6 +42,7 @@ type AdminTab =
   | 'questions'
   | 'brand'
   | 'settings'
+  | 'access'
   | 'export';
 
 interface AdminDashboardProps {
@@ -61,6 +64,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'questions', label: 'Quản lý câu hỏi', icon: ListChecks },
   { id: 'brand', label: 'Thương hiệu & Logo', icon: Palette },
   { id: 'settings', label: 'Cấu hình hệ thống', icon: Settings },
+  { id: 'access', label: 'Phân quyền Admin', icon: ShieldCheck },
   { id: 'export', label: 'Xuất báo cáo', icon: Download },
 ];
 
@@ -334,6 +338,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onDataChanged={loadResponses}
             />
           )}
+
+          {activeTab === 'access' && <AdminAccessPanel />}
 
           {activeTab === 'export' && (
             <ExportReportsPanel

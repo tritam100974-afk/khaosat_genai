@@ -30,12 +30,26 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 200
+        && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
     function isOwnerEmail() {
-      return isVerifiedUser() && request.auth.token.email == 'tritam100974@gmail.com';
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'tritam100974@gmail.com';
+    }
+
+    function isAdminEmail() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email.lower()));
     }
 
     function isAdmin() {
       return isOwnerEmail()
+        || isAdminEmail()
         || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
@@ -47,6 +61,18 @@ service cloud.firestore {
         && data.keys().hasOnly(['email', 'displayName', 'role', 'addedAt', 'addedBy'])
         && data.email is string && data.email.size() > 3 && data.email.size() <= 200
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150))
+        && data.role in ['owner', 'admin']
+        && data.addedAt is timestamp
+        && data.addedBy is string && data.addedBy.size() <= 128;
+    }
+
+    function isValidAdminEmail(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt', 'addedBy'])
+        && data.keys().hasOnly(['email', 'displayName', 'note', 'role', 'addedAt', 'addedBy'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 200
+        && data.email == data.email.lower()
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 240))
         && data.role in ['owner', 'admin']
         && data.addedAt is timestamp
         && data.addedBy is string && data.addedBy.size() <= 128;
@@ -174,6 +200,29 @@ service cloud.firestore {
         && incoming().addedBy == existing().addedBy
         && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role']);
       allow delete: if isOwnerEmail() && isValidId(adminId);
+    }
+
+    // ------------------------------------------------------------------
+    // Admin Email Allowlist (Grant admin access by verified Google email)
+    // ------------------------------------------------------------------
+    match /adminEmails/{emailId} {
+      allow get: if isValidEmailId(emailId) && (
+        isAdmin()
+        || (isVerifiedUser() && request.auth.token.email is string && request.auth.token.email.lower() == emailId)
+      );
+      allow list: if isAdmin() && existing().role in ['owner', 'admin'];
+      allow create: if isAdmin()
+        && isValidEmailId(emailId)
+        && emailId != 'tritam100974@gmail.com'
+        && isValidAdminEmail(incoming())
+        && incoming().email == emailId
+        && incoming().role == 'admin'
+        && incoming().addedAt == request.time
+        && incoming().addedBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin()
+        && isValidEmailId(emailId)
+        && emailId != 'tritam100974@gmail.com';
     }
 
     // ------------------------------------------------------------------

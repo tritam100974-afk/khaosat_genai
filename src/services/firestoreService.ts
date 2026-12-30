@@ -22,6 +22,7 @@ import {
   storage,
 } from '../lib/firebase';
 import {
+  AdminEmailRecord,
   AdminUserRecord,
   BrandSettings,
   QuestionGroup,
@@ -460,9 +461,29 @@ export async function createSingleTestResponseAdmin(questions: SurveyQuestion[])
   return submissionCode;
 }
 
+export function normalizeEmailAddress(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function isValidAdminEmailFormat(email: string): boolean {
+  const normalized = normalizeEmailAddress(email);
+  return (
+    normalized.length >= 5 &&
+    normalized.length <= 200 &&
+    /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(normalized)
+  );
+}
+
 export async function checkIsAdminUser(uid: string, email: string | null, emailVerified: boolean): Promise<boolean> {
   if (!emailVerified || !email) return false;
-  if (email.toLowerCase() === ADMIN_OWNER_EMAIL.toLowerCase()) return true;
+  const normalizedEmail = normalizeEmailAddress(email);
+  if (normalizedEmail === ADMIN_OWNER_EMAIL.toLowerCase()) return true;
+  try {
+    const emailSnap = await getDoc(doc(db, 'adminEmails', normalizedEmail));
+    if (emailSnap.exists()) return true;
+  } catch {
+    // Continue checking legacy uid-based admins collection
+  }
   try {
     const snap = await getDoc(doc(db, 'admins', uid));
     return snap.exists();
@@ -488,6 +509,86 @@ export async function fetchAdminsList(): Promise<AdminUserRecord[]> {
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'admins');
+  }
+}
+
+export async function fetchAdminEmails(): Promise<AdminEmailRecord[]> {
+  try {
+    const q = query(collection(db, 'adminEmails'), where('role', 'in', ['owner', 'admin']), limit(50));
+    const snap = await getDocs(q);
+    const items: AdminEmailRecord[] = snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        email: String(data.email || d.id),
+        displayName: data.displayName ? String(data.displayName) : undefined,
+        note: data.note ? String(data.note) : undefined,
+        role: (data.role === 'owner' ? 'owner' : 'admin') as 'owner' | 'admin',
+        addedAt: toDate(data.addedAt),
+        addedBy: String(data.addedBy || ''),
+      };
+    });
+    items.sort((a, b) => (b.addedAt?.getTime() || 0) - (a.addedAt?.getTime() || 0));
+    return items;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'adminEmails');
+  }
+}
+
+export async function grantAdminEmail(params: {
+  email: string;
+  displayName?: string;
+  note?: string;
+}): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Chưa xác thực tài khoản quản trị.');
+  const normalizedEmail = normalizeEmailAddress(params.email);
+  if (!isValidAdminEmailFormat(normalizedEmail)) {
+    throw new Error('Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại.');
+  }
+  if (normalizedEmail === ADMIN_OWNER_EMAIL.toLowerCase()) {
+    throw new Error('Email này là tài khoản chủ sở hữu mặc định và đã có toàn quyền.');
+  }
+
+  const refDoc = doc(db, 'adminEmails', normalizedEmail);
+  try {
+    const existingSnap = await getDoc(refDoc);
+    if (existingSnap.exists()) {
+      throw new Error('Email này đã được cấp quyền quản trị rồi.');
+    }
+
+    const payload: Record<string, unknown> = {
+      email: normalizedEmail,
+      role: 'admin',
+      addedAt: serverTimestamp(),
+      addedBy: uid,
+    };
+    const trimmedName = params.displayName?.trim();
+    const trimmedNote = params.note?.trim();
+    if (trimmedName) payload.displayName = trimmedName.slice(0, 150);
+    if (trimmedNote) payload.note = trimmedNote.slice(0, 240);
+
+    await setDoc(refDoc, payload);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('đã được cấp quyền') || error.message.includes('chủ sở hữu'))
+    ) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.CREATE, `adminEmails/${normalizedEmail}`);
+  }
+}
+
+export async function revokeAdminEmail(email: string): Promise<void> {
+  const normalizedEmail = normalizeEmailAddress(email);
+  if (normalizedEmail === ADMIN_OWNER_EMAIL.toLowerCase()) {
+    throw new Error('Không thể thu hồi quyền của tài khoản chủ sở hữu mặc định.');
+  }
+  const path = `adminEmails/${normalizedEmail}`;
+  try {
+    await deleteDoc(doc(db, 'adminEmails', normalizedEmail));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

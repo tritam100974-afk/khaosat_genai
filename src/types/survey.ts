@@ -101,6 +101,15 @@ export interface AdminUserRecord {
   addedBy: string;
 }
 
+export interface AdminEmailRecord {
+  email: string;
+  displayName?: string;
+  note?: string;
+  role: 'owner' | 'admin';
+  addedAt: Date | null;
+  addedBy: string;
+}
+
 export interface QuestionGroupMeta {
   id: QuestionGroup;
   shortTitle: string;

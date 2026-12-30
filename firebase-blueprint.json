@@ -34,6 +34,39 @@
       },
       "required": ["email", "role", "addedAt", "addedBy"]
     },
+    "AdminEmailInvite": {
+      "title": "AdminEmailInvite",
+      "description": "Email-based administrator allowlist entry granting verified Google accounts access to the Admin dashboard.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["email", "role", "addedAt", "addedBy"]
+    },
     "BrandSettings": {
       "title": "BrandSettings",
       "description": "Public brand identity settings displayed across landing page, survey, thank-you view, and exported PDF reports.",
@@ -322,6 +355,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Authorized admin records. Strictly admin-only read and write."
+    },
+    "/adminEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/AdminEmailInvite" },
+      "description": "Verified Google email allowlist granting Admin access. Self-get allowed for signed-in verified users; list/create/delete strictly admin-only."
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/BrandSettings" },

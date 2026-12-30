@@ -60,7 +60,17 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    loadPublicConfig();
+    let active = true;
+    const fallbackTimer = window.setTimeout(() => {
+      if (active) setInitialLoaded(true);
+    }, 3000);
+    loadPublicConfig().finally(() => {
+      window.clearTimeout(fallbackTimer);
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(fallbackTimer);
+    };
   }, [loadPublicConfig]);
 
   useEffect(() => {
